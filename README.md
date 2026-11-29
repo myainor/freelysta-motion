@@ -1,6 +1,6 @@
 # @freelysta/motion
 
-Motion for every Freelysta site, from one set of tokens: scroll reveal, staggered entrances and mascot motion. A tiny JavaScript core, plain CSS, a thin React layer, and reduced-motion support built in. No runtime dependencies.
+Motion for every Freelysta site, from one set of tokens: scroll reveal, staggered entrances, timelines, parallax, gestures, route transitions and mascot motion. A tiny JavaScript core, plain CSS, a thin React layer, and reduced-motion support built in. No runtime dependencies.
 
 [Live demo](https://myainor.github.io/freelysta-motion/) · [Playground](https://myainor.github.io/freelysta-motion/playground.html) · Apache-2.0
 
@@ -58,6 +58,90 @@ import { MotionRoot, Reveal, Stagger, Bob } from '@freelysta/motion/react';
 | `peek` | Rises from behind an edge; for the mascot |
 
 Other attributes: `data-fm-delay="240"` (ms), `data-fm-stagger="90"` (step in ms, optional).
+
+The core (`init`, reveal, stagger) is the only thing loaded by `@freelysta/motion`. Timelines, parallax, gestures and route transitions are separate entry points, so you only ship what you use.
+
+## Timelines
+
+Sequence and overlap animations, then play, pause, reverse or scrub them. Built on the Web Animations API with one clock.
+
+```js
+import { timeline } from '@freelysta/motion/timeline';
+
+const tl = timeline()
+  .add('.title', { from: { y: 24, opacity: 0 }, to: { y: 0, opacity: 1 } })
+  .add('.lede',  { from: { y: 18, opacity: 0 }, to: { y: 0, opacity: 1 } }, '<+120')
+  .add('.chip',  { from: { scale: 0.8, opacity: 0 }, to: { scale: 1, opacity: 1 }, stagger: 70, easing: 'bounce' }, '-=300');
+
+await tl.play();        // also tl.pause(), tl.reverse(), tl.restart(), tl.progress(0.5), tl.seek(400)
+```
+
+`from` and `to` take `x`, `y` (px), `scale`, `rotate` (deg) and any CSS property. `duration` and `easing` accept token names (`'slow'`, `'bounce'`) or raw values. Positions: nothing = after the previous step, a number = absolute ms, `'+=200'` / `'-=200'` = relative to the previous end, `'<'` / `'<+120'` = relative to the previous start. With reduced motion, `play()` jumps to the end.
+
+## Parallax and scroll progress
+
+```js
+import { parallax } from '@freelysta/motion/parallax';
+parallax();
+```
+
+```html
+<div data-fm-parallax="0.2">…</div>                    <!-- lags the page; negative leads -->
+<div data-fm-parallax="0.3" data-fm-parallax-axis="x">…</div>
+<div data-fm-progress class="bar">…</div>              <!-- only sets --fm-progress -->
+```
+
+Elements get `--fm-py` / `--fm-px` (px) and `--fm-progress` (0 as it enters at the bottom, 1 as it leaves at the top), so you can use them in your own CSS. Only elements near the viewport are updated, once per frame. Put `data-fm-parallax` on a wrapper, not on an element that also has `data-fm`. Does nothing with reduced motion.
+
+## Gestures
+
+Pointer Events, so one code path for mouse, touch and pen. Every function returns an `off()`.
+
+```js
+import { swipe, drag, longPress, doubleTap, pinch, tap } from '@freelysta/motion/gestures';
+
+swipe(carousel, ({ direction }) => go(direction), { threshold: 48 });   // left | right | up | down
+const d = drag(card, { axis: 'x', snapBack: true, bounds: { left: -80, right: 80 } });  // d.reset()
+longPress(button, () => menu.open(), { delay: 500 });
+doubleTap(photo, () => like());
+pinch(map, ({ scale }) => zoom(scale));       // two fingers, or ctrl + scroll on a trackpad
+```
+
+Or in markup, with `gestures()`: `<div data-fm-drag="x" data-fm-snap>…</div>`. Gestures are direct manipulation, so they keep working with reduced motion; only the spring-back becomes instant. `swipe`, `drag` and `pinch` set `touch-action` on the element so the browser does not scroll under your finger.
+
+## Route transitions
+
+```js
+import { transition } from '@freelysta/motion/route';
+
+await transition(() => navigate('/pricing'), { type: 'slide' });                    // fade | slide | rise
+await transition(() => navigate(-1), { type: 'slide', direction: 'back' });
+```
+
+Uses the browser's View Transitions API when it exists, so the old and new page animate as snapshots. Elsewhere it fades the page container (`[data-fm-route-root]`, or `<body>`) out and back in. Give an element `data-fm-name="hero"` on both pages and it morphs between them. Options: `type`, `direction`, `duration`, `easing`, `container`, `native: false` to always use the fallback. With reduced motion it just runs your update.
+
+React:
+
+```jsx
+import { useRouteTransition } from '@freelysta/motion/react';
+const go = useRouteTransition();            // flushes the update synchronously, as View Transitions need
+<button onClick={() => go(() => navigate('/pricing'), { type: 'slide' })}>Pricing</button>
+```
+
+## React helpers for the above
+
+```jsx
+import { Parallax, Draggable, useTimeline, useGesture, useDrag } from '@freelysta/motion/react';
+
+<Parallax speed={0.2}>…</Parallax>
+<Draggable axis="x" snapBack>…</Draggable>
+
+const tl = useTimeline(() => timeline().add('.title', {...}), []);   // tl.current?.play()
+useGesture(ref, 'swipe', ({ direction }) => go(direction));
+useDrag(ref, { axis: 'x', snapBack: true });
+```
+
+`MotionRoot` also starts parallax and the `data-fm-drag` wiring (turn off with `parallax={false}` / `gestures={false}`). React DOM is needed for `useRouteTransition`; both `react` and `react-dom` are optional peers.
 
 ## Mascot motion
 

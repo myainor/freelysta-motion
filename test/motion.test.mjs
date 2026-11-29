@@ -28,7 +28,8 @@ test('every reveal variant has a CSS rule', () => {
 
 test('nothing is hidden unless the JS core is running (fm-js gate)', () => {
   // every rule that sets opacity:0 must be behind .fm-js
-  const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');   // keyframes only run once something plays them
   const rules = [...noComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
   const hiding = rules.filter(([, , body]) => /opacity:\s*0;/.test(body));
   assert.ok(hiding.length > 0, 'expected a hidden state');
@@ -138,4 +139,25 @@ test('init is a no-op on the server', async () => {
   delete globalThis.window; delete globalThis.document;
   const { init } = await import('../src/core.js');
   assert.doesNotThrow(() => init().destroy());
+});
+
+test('new CSS: parallax, drag and route transitions are covered, and honour reduced motion', () => {
+  assert.match(css, /\[data-fm-parallax\] \{[^}]*translate3d\(var\(--fm-px/);
+  assert.match(css, /\[data-fm-drag\] \{[^}]*touch-action: none/);
+  for (const t of ['fade', 'slide', 'rise']) assert.ok(css.includes(`html[data-fm-route="${t}"]::view-transition-new(root)`), t);
+  assert.ok(css.includes('[data-fm-route-dir="back"]'));
+  const media = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.match(media, /\[data-fm-parallax\] \{ transform: none/);
+  assert.match(media, /::view-transition-old\(\*\)[^}]*animation: none !important/);
+  assert.match(css, /html\[data-fm-motion="off"\] \[data-fm-parallax\] \{ transform: none/);
+  assert.match(css, /html\[data-fm-motion="off"\]::view-transition-new\(\*\) \{ animation: none !important/);
+});
+
+test('package exports point at files that exist, with types', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  for (const m of ['timeline', 'parallax', 'gestures', 'route', 'react']) {
+    const e = pkg.exports[`./${m}`];
+    assert.ok(e, `export ./${m}`);
+    for (const f of [e.default, e.types]) assert.ok(fs.existsSync(path.join(root, f)), f);
+  }
 });

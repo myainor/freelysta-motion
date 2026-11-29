@@ -85,14 +85,64 @@
 }
 .fm-sparkle { animation: fm-sparkle 2.4s var(--fm-ease-standard) infinite; }
 
+/* ---- parallax and scroll progress (set by @freelysta/motion/parallax) ----- */
+[data-fm-parallax] {
+  transform: translate3d(var(--fm-px, 0px), var(--fm-py, 0px), 0);
+  will-change: transform;
+}
+
+/* ---- gestures (set up by @freelysta/motion/gestures) ---------------------- */
+[data-fm-drag] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+[data-fm-dragging] { cursor: grabbing; }
+
+/* ---- route transitions (View Transitions API, see @freelysta/motion/route) - */
+@keyframes fm-vt-out-fade   { to   { opacity: 0; } }
+@keyframes fm-vt-in-fade    { from { opacity: 0; } }
+@keyframes fm-vt-out-left   { to   { opacity: 0; transform: translateX(calc(var(--fm-dist-lg) * -1)); } }
+@keyframes fm-vt-out-right  { to   { opacity: 0; transform: translateX(var(--fm-dist-lg)); } }
+@keyframes fm-vt-in-right   { from { opacity: 0; transform: translateX(var(--fm-dist-lg)); } }
+@keyframes fm-vt-in-left    { from { opacity: 0; transform: translateX(calc(var(--fm-dist-lg) * -1)); } }
+@keyframes fm-vt-in-up      { from { opacity: 0; transform: translateY(var(--fm-dist-md)); } }
+
+html[data-fm-route]::view-transition-old(root),
+html[data-fm-route]::view-transition-new(root) {
+  animation-duration: var(--fm-route-dur, var(--fm-dur-base));
+  animation-timing-function: var(--fm-route-ease, var(--fm-ease-out));
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+html[data-fm-route]::view-transition-group(*) {
+  animation-duration: var(--fm-dur-slow);
+  animation-timing-function: var(--fm-ease-standard);
+}
+html[data-fm-route="fade"]::view-transition-old(root)  { animation-name: fm-vt-out-fade; }
+html[data-fm-route="fade"]::view-transition-new(root)  { animation-name: fm-vt-in-fade; }
+html[data-fm-route="slide"]::view-transition-old(root) { animation-name: fm-vt-out-left; }
+html[data-fm-route="slide"]::view-transition-new(root) { animation-name: fm-vt-in-right; }
+html[data-fm-route="slide"][data-fm-route-dir="back"]::view-transition-old(root) { animation-name: fm-vt-out-right; }
+html[data-fm-route="slide"][data-fm-route-dir="back"]::view-transition-new(root) { animation-name: fm-vt-in-left; }
+html[data-fm-route="rise"]::view-transition-old(root)  { animation-name: fm-vt-out-fade; }
+html[data-fm-route="rise"]::view-transition-new(root)  { animation-name: fm-vt-in-up; }
+
 /* ---- reduced motion ------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .fm-js [data-fm]:not(.fm-in) { opacity: 1; transform: none; will-change: auto; }
   [data-fm] { transition: none; }
   .fm-bob, .fm-sparkle { animation: none; }
+  [data-fm-parallax] { transform: none; will-change: auto; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
 html[data-fm-motion="off"] .fm-js [data-fm]:not(.fm-in) { opacity: 1; transform: none; will-change: auto; }
 html[data-fm-motion="off"] [data-fm] { transition: none; }
 html[data-fm-motion="off"] .fm-bob,
 html[data-fm-motion="off"] .fm-sparkle { animation: none; }
+html[data-fm-motion="off"] [data-fm-parallax] { transform: none; will-change: auto; }
+html[data-fm-motion="off"]::view-transition-group(*),
+html[data-fm-motion="off"]::view-transition-old(*),
+html[data-fm-motion="off"]::view-transition-new(*) { animation: none !important; }

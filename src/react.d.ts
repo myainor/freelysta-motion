@@ -1,7 +1,14 @@
-import type { ComponentType, ElementType, HTMLAttributes, ReactNode } from 'react';
+import type { ElementType, HTMLAttributes, ReactNode, RefObject } from 'react';
 import type { Variant } from './index';
+import type { Timeline } from './timeline';
+import type { SwipeInfo, PointInfo, PinchInfo, DragOptions } from './gestures';
+import type { TransitionOptions } from './route';
 
-export function MotionRoot(props: { children?: ReactNode; threshold?: number; rootMargin?: string }): JSX.Element;
+export function MotionRoot(props: {
+  children?: ReactNode; threshold?: number; rootMargin?: string;
+  /** Start parallax. Default true. */ parallax?: boolean;
+  /** Wire up [data-fm-drag]. Default true. */ gestures?: boolean;
+}): JSX.Element;
 
 export function Reveal(
   props: { as?: ElementType; variant?: Variant; delay?: number; children?: ReactNode } & HTMLAttributes<HTMLElement>
@@ -16,3 +23,21 @@ export function Bob(
 ): JSX.Element;
 
 export function useReducedMotion(): boolean;
+
+export function Parallax(
+  props: { as?: ElementType; speed?: number; axis?: 'x' | 'y'; children?: ReactNode } & HTMLAttributes<HTMLElement>
+): JSX.Element;
+
+export function Draggable(
+  props: { as?: ElementType; axis?: 'x' | 'y' | 'both'; snapBack?: boolean; children?: ReactNode } & HTMLAttributes<HTMLElement>
+): JSX.Element;
+
+export function useTimeline(factory: () => Timeline, deps?: ReadonlyArray<unknown>): RefObject<Timeline | null>;
+
+export function useGesture(ref: RefObject<Element | null>, kind: 'swipe', handler: (info: SwipeInfo) => void, options?: { threshold?: number; maxTime?: number; axis?: 'x' | 'y' | 'both' }): void;
+export function useGesture(ref: RefObject<Element | null>, kind: 'tap' | 'doubleTap' | 'longPress', handler: (info: PointInfo) => void, options?: Record<string, number>): void;
+export function useGesture(ref: RefObject<Element | null>, kind: 'pinch', handler: (info: PinchInfo) => void, options?: { wheel?: boolean; onEnd?(info: { scale: number }): void }): void;
+
+export function useDrag(ref: RefObject<HTMLElement | null>, options?: DragOptions): void;
+
+export function useRouteTransition(): (update: () => void, options?: TransitionOptions) => Promise<'view-transition' | 'fallback' | 'none'>;

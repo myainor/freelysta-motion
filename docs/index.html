@@ -65,7 +65,7 @@
   <section class="hero">
     <span class="eyebrow" data-fm="fade">@freelysta/motion</span>
     <h1 data-fm="up">Motion that stays <em data-fm="fade" data-fm-delay="300" style="display:inline-block">quiet.</em></h1>
-    <p class="lede" data-fm="up" data-fm-delay="120">Scroll reveal, stagger and mascot motion for every Freelysta site, from one set of tokens. A tiny JS core, plain CSS, a thin React layer, and reduced-motion support built in.</p>
+    <p class="lede" data-fm="up" data-fm-delay="120">Scroll reveal, stagger, timelines, parallax, gestures, route transitions and mascot motion for every Freelysta site, from one set of tokens. A tiny JS core, plain CSS, a thin React layer, and reduced-motion support built in.</p>
     <div class="row" data-fm="up" data-fm-delay="220">
       <button class="pri" onclick="document.getElementById('install').scrollIntoView({behavior:'smooth'})">Install</button>
       <a class="btn" href="playground.html" style="text-decoration:none">Open the playground</a>
@@ -122,6 +122,18 @@
       </div>
       <svg class="spark fm-sparkle" viewBox="0 0 26 26" fill="none" stroke="#2e9e5b" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 22L9 12M14 24l6-10M20 8l4-4"/></svg>
       <div class="card-edge"></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow" data-fm="fade">And more</span>
+    <h2 data-fm="up">Beyond reveal: <em>four more.</em></h2>
+    <p class="lede" data-fm="up" data-fm-delay="100">Each is its own entry point, so you only ship what you use. Try them all in the playground.</p>
+    <div class="grid" data-fm-stagger>
+      <a class="tile" href="playground.html" style="text-decoration:none;color:inherit"><b>Timeline</b><span>Sequence, overlap, reverse and scrub.</span></a>
+      <a class="tile" href="playground.html" style="text-decoration:none;color:inherit"><b>Parallax</b><span>Layers that drift, plus scroll progress as a CSS variable.</span></a>
+      <a class="tile" href="playground.html" style="text-decoration:none;color:inherit"><b>Gestures</b><span>Swipe, drag, long press, double tap and pinch.</span></a>
+      <a class="tile" href="playground.html" style="text-decoration:none;color:inherit"><b>Route transitions</b><span>View Transitions with a graceful fallback.</span></a>
     </div>
   </section>
 
