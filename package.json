@@ -1,0 +1,32 @@
+{
+  "name": "@freelysta/motion",
+  "version": "0.1.0",
+  "description": "Freelysta's animation system: motion tokens, scroll reveal and stagger, mascot motion, and reduced-motion support. CSS plus a tiny JS core, with a thin React layer.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": ["./dist/motion.css"],
+  "repository": { "type": "git", "url": "git+https://github.com/myainor/freelysta-motion.git" },
+  "homepage": "https://github.com/myainor/freelysta-motion",
+  "bugs": "https://github.com/myainor/freelysta-motion/issues",
+  "keywords": ["animation", "motion", "scroll-reveal", "stagger", "design-system", "react", "css", "reduced-motion", "freelysta"],
+  "files": ["dist", "tokens", "LICENSE", "NOTICE"],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./react": { "types": "./dist/react.d.ts", "default": "./dist/react.js" },
+    "./css": "./dist/motion.css",
+    "./tokens": { "types": "./dist/tokens.d.ts", "default": "./dist/tokens.js" },
+    "./tokens.json": "./dist/tokens.json",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": { "react": ">=18" },
+  "peerDependenciesMeta": { "react": { "optional": true } },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

@@ -1,0 +1,80 @@
+/* ==========================================================================
+   Freelysta motion: reveal, stagger and mascot motion.
+
+   The variables (--fm-*) are generated above this block from tokens/motion.json.
+
+   How reveal works
+   - Mark an element with data-fm="up|down|left|right|fade|scale|pop|peek".
+   - The JS core adds `fm-js` to <html> once it is running, so nothing is ever
+     hidden without JavaScript (or in prerendered HTML before it loads).
+   - When an element scrolls into view the core adds `fm-in` and it eases to
+     its natural position.
+   - Reduced motion (the OS setting, or <html data-fm-motion="off">) shows
+     everything immediately and stops all looping animation.
+   ========================================================================== */
+
+/* ---- reveal: base ------------------------------------------------------- */
+[data-fm] {
+  /* wait = stagger position * step + any explicit delay */
+  --fm-wait: calc(min(var(--fm-i, 0), var(--fm-stagger-max)) * var(--fm-stagger-step) + var(--fm-delay, 0ms));
+  transition:
+    opacity   var(--fm-t-dur, var(--fm-dur-reveal)) var(--fm-t-ease, var(--fm-ease-out)) var(--fm-wait),
+    transform var(--fm-t-dur, var(--fm-dur-reveal)) var(--fm-t-ease, var(--fm-ease-out)) var(--fm-wait);
+}
+
+.fm-js [data-fm]:not(.fm-in) {
+  opacity: 0;
+  transform: var(--fm-from, translateY(var(--fm-dist-md)));
+  transform-origin: var(--fm-origin, 50% 50%);
+  will-change: opacity, transform;
+}
+
+/* ---- reveal: variants ---------------------------------------------------- */
+[data-fm="up"]    { --fm-from: translateY(var(--fm-dist-md)); }
+[data-fm="down"]  { --fm-from: translateY(calc(var(--fm-dist-md) * -1)); }
+[data-fm="left"]  { --fm-from: translateX(calc(var(--fm-dist-lg) * -1)); }
+[data-fm="right"] { --fm-from: translateX(var(--fm-dist-lg)); }
+[data-fm="fade"]  { --fm-from: none; }
+[data-fm="scale"] { --fm-from: scale(0.96); }
+
+/* mascot: a speech bubble popping in, with a little overshoot */
+[data-fm="pop"] {
+  --fm-from: scale(0.6) rotate(-6deg);
+  --fm-origin: 12% 100%;
+  --fm-t-dur: var(--fm-dur-slow);
+  --fm-t-ease: var(--fm-ease-bounce);
+}
+
+/* mascot: rising from behind a card or the bottom edge */
+[data-fm="peek"] {
+  --fm-from: translateY(55%);
+  --fm-t-dur: var(--fm-dur-slow);
+  --fm-t-ease: var(--fm-ease-out);
+}
+
+/* ---- mascot: idle loops -------------------------------------------------- */
+/* Put these on a wrapper, not on an element that also has data-fm, so the two
+   transforms never fight. */
+@keyframes fm-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-4px) rotate(0.6deg); }
+}
+.fm-bob { animation: fm-bob 4.6s var(--fm-ease-standard) infinite; }
+
+@keyframes fm-sparkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50%      { opacity: 1;    transform: scale(1.08); }
+}
+.fm-sparkle { animation: fm-sparkle 2.4s var(--fm-ease-standard) infinite; }
+
+/* ---- reduced motion ------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .fm-js [data-fm]:not(.fm-in) { opacity: 1; transform: none; will-change: auto; }
+  [data-fm] { transition: none; }
+  .fm-bob, .fm-sparkle { animation: none; }
+}
+
+html[data-fm-motion="off"] .fm-js [data-fm]:not(.fm-in) { opacity: 1; transform: none; will-change: auto; }
+html[data-fm-motion="off"] [data-fm] { transition: none; }
+html[data-fm-motion="off"] .fm-bob,
+html[data-fm-motion="off"] .fm-sparkle { animation: none; }

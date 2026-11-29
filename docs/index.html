@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Freelysta motion</title>
+<meta name="description" content="Motion tokens, scroll reveal, stagger and mascot motion, with reduced-motion support built in." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..500;1,6..72,400..500&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/motion.css" />
+<style>
+  :root { --ink:#0b0b0c; --ink2:#5a6069; --ink3:#6b7280; --line:#e7e8eb; --line2:#d6d8dd; --accent:#2563eb; --bg:#fff; --bg2:#f7f8fa; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 16px/1.6 'Hanken Grotesk', system-ui, sans-serif; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  header { padding: 20px 0; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(255,255,255,.9); backdrop-filter: blur(10px); z-index: 5; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { font-family: 'Newsreader', Georgia, serif; font-size: 21px; letter-spacing: -.02em; }
+  .brand em { color: var(--accent); }
+  .eyebrow { font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: var(--ink3); display: inline-flex; align-items: center; gap: 9px; }
+  .eyebrow::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #3b82f6; }
+  h1, h2, h3 { font-family: 'Newsreader', Georgia, serif; font-weight: 430; letter-spacing: -.025em; line-height: 1.1; }
+  h1 { font-size: clamp(2.4rem, 6vw, 4rem); margin: 18px 0 16px; }
+  h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); margin: 14px 0 10px; }
+  h1 em, h2 em { color: var(--accent); }
+  p.lede { color: var(--ink2); max-width: 54ch; font-size: 18px; }
+  section { padding: 64px 0; border-top: 1px solid var(--line); }
+  section.hero { border: 0; padding-top: 72px; }
+  button, .btn { font: 600 14px 'Hanken Grotesk', sans-serif; border-radius: 999px; padding: 9px 18px; border: 1px solid var(--line2); background: #fff; color: var(--ink); cursor: pointer; }
+  button:hover { border-color: var(--ink); }
+  button.pri { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 22px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); margin-top: 28px; }
+  .tile { border: 1px solid var(--line); border-radius: 16px; padding: 20px; background: #fff; min-height: 120px; }
+  .tile b { display: block; font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--ink3); margin-bottom: 8px; }
+  .tile span { color: var(--ink2); font-size: 14.5px; }
+  pre { background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; overflow-x: auto; font: 13px/1.65 'JetBrains Mono', monospace; margin-top: 22px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 22px; font-size: 14px; }
+  td, th { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  th { font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--ink3); }
+  td code { font: 13px 'JetBrains Mono', monospace; }
+  /* mascot demo (a plain placeholder drawing; the real mascot art is not part of this package) */
+  .stage { position: relative; height: 230px; border: 1px solid var(--line); border-radius: 18px; background: var(--bg2); overflow: hidden; margin-top: 26px; }
+  .bubble { position: absolute; left: 12%; top: 34px; display: inline-block; padding: 9px 15px 10px; background: #fff; border: 1.5px solid var(--ink); border-radius: 17px 20px 16px 21px / 20px 16px 21px 17px; font: italic 16px 'Newsreader', serif; }
+  .bubble::after { content: ''; position: absolute; width: 12px; height: 12px; left: 20px; bottom: -7px; background: #fff; border: 1.5px solid var(--ink); border-top: 0; border-left: 0; transform: rotate(35deg) skew(8deg,8deg); }
+  .buddy { position: absolute; right: 18%; bottom: 0; width: 120px; }
+  .card-edge { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: #fff; border-top: 1px solid var(--line); z-index: 2; }
+  .buddy-wrap { position: absolute; right: 18%; bottom: 62px; width: 120px; z-index: 1; }
+  .spark { position: absolute; right: calc(18% - 28px); bottom: 150px; width: 26px; z-index: 1; }
+  .reduced { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink2); }
+  footer { padding: 40px 0 70px; color: var(--ink3); font-size: 14px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="brand">Freelysta <em>motion</em></span>
+    <nav style="display:flex;gap:18px;font-size:14px;color:var(--ink2)"><a href="./" style="text-decoration:none;color:var(--ink)">Overview</a><a href="playground.html" style="text-decoration:none;color:inherit">Playground</a></nav>
+    <label class="reduced"><input type="checkbox" id="off" /> Reduce motion (preview)</label>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="eyebrow" data-fm="fade">@freelysta/motion</span>
+    <h1 data-fm="up">Motion that stays <em data-fm="fade" data-fm-delay="300" style="display:inline-block">quiet.</em></h1>
+    <p class="lede" data-fm="up" data-fm-delay="120">Scroll reveal, stagger and mascot motion for every Freelysta site, from one set of tokens. A tiny JS core, plain CSS, a thin React layer, and reduced-motion support built in.</p>
+    <div class="row" data-fm="up" data-fm-delay="220">
+      <button class="pri" onclick="document.getElementById('install').scrollIntoView({behavior:'smooth'})">Install</button>
+      <a class="btn" href="playground.html" style="text-decoration:none">Open the playground</a>
+      <a class="btn" href="https://github.com/myainor/freelysta-motion" style="text-decoration:none">GitHub</a>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow" data-fm="fade">Reveal</span>
+    <h2 data-fm="up">Eight ways in. <em>One attribute.</em></h2>
+    <p class="lede" data-fm="up" data-fm-delay="100">Add <code>data-fm="up"</code> (or any variant) to an element. It eases in the first time it scrolls into view.</p>
+    <div class="row"><button id="replay">Replay</button></div>
+    <div class="grid" id="variants">
+      <div class="tile" data-fm="up"><b>up</b><span>The default. Rises 18px.</span></div>
+      <div class="tile" data-fm="down"><b>down</b><span>Drops in from above.</span></div>
+      <div class="tile" data-fm="left"><b>left</b><span>Slides in from the left.</span></div>
+      <div class="tile" data-fm="right"><b>right</b><span>Slides in from the right.</span></div>
+      <div class="tile" data-fm="fade"><b>fade</b><span>Opacity only.</span></div>
+      <div class="tile" data-fm="scale"><b>scale</b><span>Settles from 96%.</span></div>
+      <div class="tile" data-fm="pop"><b>pop</b><span>Springy, for bubbles and badges.</span></div>
+      <div class="tile" data-fm="peek"><b>peek</b><span>Rises from behind an edge.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow" data-fm="fade">Stagger</span>
+    <h2 data-fm="up">Children arrive <em>one by one.</em></h2>
+    <p class="lede" data-fm="up" data-fm-delay="100">Put <code>data-fm-stagger</code> on a container. Each direct child gets its position and reveals in turn, capped so long lists never feel slow.</p>
+    <div class="row"><button id="replay2">Replay</button></div>
+    <div class="grid" data-fm-stagger id="stagger">
+      <div class="tile"><b>01</b><span>Finding clients</span></div>
+      <div class="tile"><b>02</b><span>Pitching and closing</span></div>
+      <div class="tile"><b>03</b><span>Pricing your work</span></div>
+      <div class="tile"><b>04</b><span>Agreements</span></div>
+      <div class="tile"><b>05</b><span>Running the business</span></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow" data-fm="fade">Mascot motion</span>
+    <h2 data-fm="up">A bubble that <em>pops,</em> a friend who <em>peeks.</em></h2>
+    <p class="lede" data-fm="up" data-fm-delay="100">Presets for the mascot: <code>pop</code> for the speech bubble, <code>peek</code> for rising from behind a card, <code>fm-bob</code> for an idle sway and <code>fm-sparkle</code> for the little lines. This demo uses a placeholder drawing; the real artwork is not part of the package.</p>
+    <div class="row"><button id="replay3">Replay</button></div>
+    <div class="stage" id="stage">
+      <span class="bubble" data-fm="pop" data-fm-delay="500">Start with the first one.</span>
+      <div class="buddy-wrap fm-bob">
+        <svg class="buddy" style="position:static;width:120px" data-fm="peek" data-fm-delay="150" viewBox="0 0 120 120" fill="none" stroke="#0b0b0c" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 120c2-34 18-46 42-46s40 12 42 46" fill="#fff"/>
+          <circle cx="60" cy="48" r="26" fill="#fff"/>
+          <path d="M34 40c4-18 18-24 30-20 14-2 24 10 22 22-8-8-20-12-30-8-8 2-16 4-22 6z" fill="#0b0b0c"/>
+          <circle cx="51" cy="52" r="2.4" fill="#0b0b0c"/><circle cx="69" cy="52" r="2.4" fill="#0b0b0c"/>
+          <path d="M51 63c5 5 13 5 18 0"/>
+        </svg>
+      </div>
+      <svg class="spark fm-sparkle" viewBox="0 0 26 26" fill="none" stroke="#2e9e5b" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 22L9 12M14 24l6-10M20 8l4-4"/></svg>
+      <div class="card-edge"></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow" data-fm="fade">Tokens</span>
+    <h2 data-fm="up">One set of <em>numbers.</em></h2>
+    <p class="lede" data-fm="up" data-fm-delay="100">Everything above is built from these. Change <code>tokens/motion.json</code> and rebuild.</p>
+    <div id="tokens" data-fm="up"></div>
+  </section>
+
+  <section id="install">
+    <span class="eyebrow" data-fm="fade">Use it</span>
+    <h2 data-fm="up">Two lines to <em>start.</em></h2>
+<pre data-fm="up">npm install @freelysta/motion
+
+// once, on the client
+import '@freelysta/motion/css';
+import { init } from '@freelysta/motion';
+init();
+
+&lt;h2 data-fm="up"&gt;Hello&lt;/h2&gt;
+&lt;ul data-fm-stagger&gt;…&lt;/ul&gt;</pre>
+<pre data-fm="up">// React
+import '@freelysta/motion/css';
+import { MotionRoot, Reveal, Stagger } from '@freelysta/motion/react';
+
+&lt;MotionRoot&gt;
+  &lt;Reveal as="h2"&gt;Hello&lt;/Reveal&gt;
+  &lt;Stagger step={90}&gt;{items}&lt;/Stagger&gt;
+&lt;/MotionRoot&gt;</pre>
+  </section>
+</main>
+
+<footer><div class="wrap">Apache-2.0. Reduced motion is respected automatically, and <code>setMotion('off')</code> forces it.</div></footer>
+
+<script type="module">
+  import { init, setMotion } from './assets/motion.js';
+  init();
+
+  document.getElementById('off').addEventListener('change', (e) => setMotion(e.target.checked ? 'off' : 'auto'));
+
+  // replay helpers: hide again, then reveal after a beat
+  const replay = (scope) => {
+    const els = scope.querySelectorAll('[data-fm]');
+    els.forEach((el) => el.classList.remove('fm-in'));
+    void scope.offsetWidth;
+    setTimeout(() => els.forEach((el) => el.classList.add('fm-in')), 350);
+  };
+  document.getElementById('replay').onclick  = () => replay(document.getElementById('variants'));
+  document.getElementById('replay2').onclick = () => replay(document.getElementById('stagger'));
+  document.getElementById('replay3').onclick = () => replay(document.getElementById('stage'));
+
+  const t = await (await fetch('./assets/tokens.json')).json();
+  const rows = (name, o, unit) => Object.entries(o).map(([k, v]) =>
+    `<tr><td>${name}</td><td><code>${k}</code></td><td><code>${v}${typeof v === 'number' ? unit : ''}</code></td></tr>`).join('');
+  document.getElementById('tokens').innerHTML =
+    `<table><tr><th>Group</th><th>Name</th><th>Value</th></tr>${rows('duration', t.duration, 'ms')}${rows('easing', t.easing, '')}${rows('distance', t.distance, 'px')}${rows('stagger', {step: t.stagger.step + 'ms', max: t.stagger.max}, '')}</table>`;
+</script>
+</body>
+</html>
