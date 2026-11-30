@@ -100,6 +100,23 @@
 }
 [data-fm-dragging] { cursor: grabbing; }
 
+/* ---- carousel (see @freelysta/motion/carousel) ---------------------------- */
+/* The element is the frame and stays put; its children are stacked pages in one
+   grid cell. Before the script runs only the first page shows, like a slideshow's
+   first slide. Once ready, only the active page (and the two that are moving) show. */
+[data-fm-carousel] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+[data-fm-carousel] > * { grid-area: 1 / 1; min-width: 0; min-height: 0; }
+[data-fm-carousel]:not([data-fm-carousel-ready]) > :not(:first-child),
+[data-fm-carousel-ready] > :not([data-fm-active]):not([data-fm-moving]) { visibility: hidden; }
+[data-fm-carousel] > [data-fm-moving] { will-change: transform, opacity; }
+
 /* ---- route transitions (View Transitions API, see @freelysta/motion/route) - */
 @keyframes fm-vt-out-fade   { to   { opacity: 0; } }
 @keyframes fm-vt-in-fade    { from { opacity: 0; } }

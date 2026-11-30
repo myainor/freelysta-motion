@@ -14,6 +14,7 @@ import { init, prefersReducedMotion } from './core.js';
 import { parallax as startParallax } from './parallax.js';
 import { gestures as startGestures, swipe, tap, doubleTap, longPress, pinch, drag } from './gestures.js';
 import { transition } from './route.js';
+import { carousel as startCarousel } from './carousel.js';
 
 const GESTURES = { swipe, tap, doubleTap, longPress, pinch };
 
@@ -126,4 +127,50 @@ export function useDrag(ref, options) {
  */
 export function useRouteTransition() {
   return (update, options) => transition(() => flushSync(update), options);
+}
+
+/**
+ * Attach a carousel to a ref'd element whose children are the pages. Returns a
+ * ref holding the controller (ref.current.next(), .go(2)); it is null until mounted.
+ *   const c = useCarousel(frameRef, { type: 'slide' });
+ */
+export function useCarousel(ref, options) {
+  const inst = useRef(null);
+  const latest = useRef(options);
+  latest.current = options;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const c = startCarousel(el, {
+      ...latest.current,
+      onChange: (i, info) => latest.current?.onChange?.(i, info),
+    });
+    inst.current = c;
+    return () => { c.destroy(); inst.current = null; };
+  }, [ref]);
+  return inst;
+}
+
+/**
+ * A frame whose children are pages. Change `index` and the page switches like an
+ * Android screen; the frame itself (and anything around it, such as a phone
+ * bezel) does not move. Put the first page's index at 0 for server rendering.
+ *   <Carousel index={tab} type="slide" className="phone-screen">
+ *     <img src={a} alt="Home" /><img src={b} alt="Projects" />
+ *   </Carousel>
+ */
+export function Carousel({ as = 'div', index = 0, type = 'slide', duration, easing, loop, className, children, ...rest }) {
+  const ref = useRef(null);
+  const inst = useRef(null);
+  const first = useRef({ index, loop });
+  useEffect(() => {
+    const c = startCarousel(ref.current, { index: first.current.index, loop: first.current.loop });
+    inst.current = c;
+    return () => { c.destroy(); inst.current = null; };
+  }, []);
+  useEffect(() => {
+    inst.current?.go(index, { type, duration, easing });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index]);
+  return createElement(as, { ...rest, ref, className, 'data-fm-carousel': type }, children);
 }

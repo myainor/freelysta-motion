@@ -1,6 +1,6 @@
 # @freelysta/motion
 
-Motion for every Freelysta site, from one set of tokens: scroll reveal, staggered entrances, timelines, parallax, gestures, route transitions and mascot motion. A tiny JavaScript core, plain CSS, a thin React layer, and reduced-motion support built in. No runtime dependencies.
+Motion for every Freelysta site, from one set of tokens: scroll reveal, staggered entrances, timelines, parallax, gestures, route transitions, Android-style screen carousels and mascot motion. A tiny JavaScript core, plain CSS, a thin React layer, and reduced-motion support built in. No runtime dependencies.
 
 [Live demo](https://myainor.github.io/freelysta-motion/) · [Playground](https://myainor.github.io/freelysta-motion/playground.html) · Apache-2.0
 
@@ -59,7 +59,7 @@ import { MotionRoot, Reveal, Stagger, Bob } from '@freelysta/motion/react';
 
 Other attributes: `data-fm-delay="240"` (ms), `data-fm-stagger="90"` (step in ms, optional).
 
-The core (`init`, reveal, stagger) is the only thing loaded by `@freelysta/motion`. Timelines, parallax, gestures and route transitions are separate entry points, so you only ship what you use.
+The core (`init`, reveal, stagger) is the only thing loaded by `@freelysta/motion`. Timelines, parallax, gestures, route transitions and the carousel are separate entry points, so you only ship what you use.
 
 ## Timelines
 
@@ -142,6 +142,52 @@ useDrag(ref, { axis: 'x', snapBack: true });
 ```
 
 `MotionRoot` also starts parallax and the `data-fm-drag` wiring (turn off with `parallax={false}` / `gestures={false}`). React DOM is needed for `useRouteTransition`; both `react` and `react-dom` are optional peers.
+
+## Carousel (change the screen, not the phone)
+
+Switch the page inside a frame that stays put, the way an Android app moves between screens. Made for a phone mockup whose screen changes: the bezel, notch and shadow never move, only the image inside does.
+
+```js
+import '@freelysta/motion/css';
+import { carousel } from '@freelysta/motion/carousel';
+
+const c = carousel(document.querySelector('.phone-screen'));   // its direct children are the pages
+c.next();                    // forward: the new page slides in over the old one
+c.prev();                    // back: the top page slides away to reveal the previous one
+c.go(3);                     // direction follows the index; or go(3, { direction: 'back' })
+```
+
+```html
+<div class="phone">                        <!-- the bezel: never animated -->
+  <div class="phone-screen" data-fm-carousel>  <!-- the frame: give it a size and a border-radius -->
+    <img src="home.webp" alt="Home" />     <!-- the pages -->
+    <img src="projects.webp" alt="Projects" />
+  </div>
+</div>
+```
+
+| `type` | Feels like |
+| --- | --- |
+| `slide` (default) | Android opening and closing a screen. The new page slides in from the edge over the old one, which drifts back about 28% and dims. Back reverses it. |
+| `axis` | Material "shared axis X". The old page fades out while moving 32px, then the new one fades in from the other side. |
+| `fade` | Material "fade through". Fade out, then fade in and settle from 92%. |
+
+Options: `type`, `duration` (default `'base'`), `easing` (default `'standard'`), `index` (start page), `loop` (`next()` wraps, default `true`), `onChange(index, { direction })`. `go`, `next` and `prev` take `{ direction, type, duration, easing, animate: false }` and resolve once the animation ends. A second change mid-flight snaps the first to its end, so quick taps never pile up.
+
+Pages that are not showing get `aria-hidden` and `inert`, so a screen reader reads only the visible screen. `data-fm-carousel` on the frame is added for you, but put it in your markup too so only the first page shows before the script runs. With reduced motion the page simply changes. Call `c.refresh()` after adding or removing pages and `c.destroy()` to clean up.
+
+React:
+
+```jsx
+import { Carousel, useCarousel } from '@freelysta/motion/react';
+
+<Carousel index={tab} type="slide" className="phone-screen">
+  <img src={home} alt="Home" />
+  <img src={projects} alt="Projects" />
+</Carousel>
+```
+
+`<Carousel>` switches page whenever `index` changes. To drive it yourself, `const c = useCarousel(frameRef, { type: 'axis' })` gives a ref holding the controller (`c.current?.next()`). Use `index={0}` for server rendering, since the first page is the one shown before the script runs.
 
 ## Mascot motion
 

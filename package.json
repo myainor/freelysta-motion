@@ -1,7 +1,7 @@
 {
   "name": "@freelysta/motion",
-  "version": "0.2.0",
-  "description": "Freelysta's animation system: motion tokens, scroll reveal and stagger, timelines, parallax, gestures, route transitions and mascot motion, with reduced-motion support. CSS plus a tiny JS core, with a thin React layer.",
+  "version": "0.3.0",
+  "description": "Freelysta's animation system: motion tokens, scroll reveal and stagger, timelines, parallax, gestures, route transitions, Android-style screen carousels and mascot motion, with reduced-motion support. CSS plus a tiny JS core, with a thin React layer.",
   "license": "Apache-2.0",
   "type": "module",
   "sideEffects": [
@@ -25,6 +25,10 @@
     "drag",
     "view-transitions",
     "page-transitions",
+    "mockup",
+    "android",
+    "pager",
+    "carousel",
     "design-system",
     "react",
     "css",
@@ -60,6 +64,10 @@
     "./route": {
       "types": "./dist/route.d.ts",
       "default": "./dist/route.js"
+    },
+    "./carousel": {
+      "types": "./dist/carousel.d.ts",
+      "default": "./dist/carousel.js"
     },
     "./react": {
       "types": "./dist/react.d.ts",

@@ -3,6 +3,7 @@ import type { Variant } from './index';
 import type { Timeline } from './timeline';
 import type { SwipeInfo, PointInfo, PinchInfo, DragOptions } from './gestures';
 import type { TransitionOptions } from './route';
+import type { Carousel as CarouselController, CarouselOptions, CarouselType } from './carousel';
 
 export function MotionRoot(props: {
   children?: ReactNode; threshold?: number; rootMargin?: string;
@@ -41,3 +42,15 @@ export function useGesture(ref: RefObject<Element | null>, kind: 'pinch', handle
 export function useDrag(ref: RefObject<HTMLElement | null>, options?: DragOptions): void;
 
 export function useRouteTransition(): (update: () => void, options?: TransitionOptions) => Promise<'view-transition' | 'fallback' | 'none'>;
+
+/** Attach a carousel to a ref'd element whose children are the pages. The ref holds the controller once mounted. */
+export function useCarousel(ref: RefObject<Element | null>, options?: CarouselOptions): RefObject<CarouselController | null>;
+
+/** A frame whose children are pages. Change `index` and the page switches like an Android screen; the frame never moves. */
+export function Carousel(
+  props: {
+    as?: ElementType; index?: number; type?: CarouselType;
+    duration?: CarouselOptions['duration']; easing?: CarouselOptions['easing']; loop?: boolean;
+    children?: ReactNode;
+  } & Omit<HTMLAttributes<HTMLElement>, 'children'>,
+): JSX.Element;

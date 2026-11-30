@@ -49,6 +49,20 @@
   .buddy-wrap { position: absolute; right: 18%; bottom: 62px; width: 120px; z-index: 1; }
   .spark { position: absolute; right: calc(18% - 28px); bottom: 150px; width: 26px; z-index: 1; }
   .reduced { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink2); }
+  /* carousel demo: a phone whose bezel never moves, only the screen inside */
+  .pg { display: grid; grid-template-columns: auto 1fr; gap: 48px; align-items: center; margin-top: 30px; }
+  .phone { width: 220px; aspect-ratio: 9 / 19.5; border-radius: 38px; background: #111; padding: 8px; box-shadow: 0 30px 60px -28px rgba(11,11,12,.45); }
+  .phone-screen { width: 100%; height: 100%; border-radius: 30px; background: #000; }
+  .scr { background: #f6f7f9; padding: 26px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .scr b { font: 600 15px 'Hanken Grotesk', sans-serif; }
+  .scr i { display: block; height: 52px; border-radius: 12px; background: #fff; border: 1px solid var(--line); }
+  .scr i:nth-of-type(1) { height: 84px; }
+  .scr em { font-style: normal; font: 500 10px 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--ink3); }
+  .scr.s0 { background: #eef3ff; } .scr.s1 { background: #fff6ec; } .scr.s2 { background: #effaf3; } .scr.s3 { background: #f7efff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .chip { font: 500 13px 'Hanken Grotesk', sans-serif; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line2); background: #fff; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  @media (max-width: 720px) { .pg { grid-template-columns: 1fr; justify-items: center; text-align: center; } .chips, .row { justify-content: center; } }
   footer { padding: 40px 0 70px; color: var(--ink3); font-size: 14px; border-top: 1px solid var(--line); }
 </style>
 </head>
@@ -126,8 +140,34 @@
   </section>
 
   <section>
+    <span class="eyebrow" data-fm="fade">Carousel</span>
+    <h2 data-fm="up">Change the screen, <em>not the phone.</em></h2>
+    <p class="lede" data-fm="up" data-fm-delay="100">The frame stays where it is and only the page inside it switches, the way an Android app moves between screens: the new page slides in over the old one, which drifts back and dims. Going back plays it in reverse.</p>
+    <div class="pg">
+      <div class="phone"><div class="phone-screen" id="demo" data-fm-carousel>
+        <div class="scr s0"><em>Home</em><b>Good morning, Aarav</b><i></i><i></i><i></i></div>
+        <div class="scr s1"><em>Projects</em><b>Every project</b><i></i><i></i><i></i></div>
+        <div class="scr s2"><em>Messages</em><b>Talk to clients</b><i></i><i></i><i></i></div>
+        <div class="scr s3"><em>Studio</em><b>Look the part</b><i></i><i></i><i></i></div>
+      </div></div>
+      <div>
+        <div class="row" style="margin-top:0"><button id="prev">Back</button><button class="pri" id="next">Next</button></div>
+        <div class="chips" id="ctype" role="group" aria-label="Transition type">
+          <button class="chip" data-type="slide" aria-pressed="true">slide</button>
+          <button class="chip" data-type="axis" aria-pressed="false">axis</button>
+          <button class="chip" data-type="fade" aria-pressed="false">fade</button>
+        </div>
+<pre>import { carousel } from '@freelysta/motion/carousel';
+
+const c = carousel(phoneScreen);   // its children are the pages
+c.next();  c.prev();  c.go(2);</pre>
+      </div>
+    </div>
+  </section>
+
+  <section>
     <span class="eyebrow" data-fm="fade">And more</span>
-    <h2 data-fm="up">Beyond reveal: <em>four more.</em></h2>
+    <h2 data-fm="up">Beyond reveal: <em>more.</em></h2>
     <p class="lede" data-fm="up" data-fm-delay="100">Each is its own entry point, so you only ship what you use. Try them all in the playground.</p>
     <div class="grid" data-fm-stagger>
       <a class="tile" href="playground.html" style="text-decoration:none;color:inherit"><b>Timeline</b><span>Sequence, overlap, reverse and scrub.</span></a>
@@ -172,6 +212,20 @@ import { MotionRoot, Reveal, Stagger } from '@freelysta/motion/react';
 <script type="module">
   import { init, setMotion } from './assets/motion.js';
   init();
+
+  // carousel demo
+  import { carousel } from './assets/carousel.js';
+  const demo = carousel(document.getElementById('demo'));
+  let demoType = 'slide';
+  document.getElementById('next').onclick = () => demo.next({ type: demoType });
+  document.getElementById('prev').onclick = () => demo.prev({ type: demoType });
+  document.getElementById('ctype').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-type]');
+    if (!b) return;
+    demoType = b.dataset.type;
+    document.querySelectorAll('#ctype .chip').forEach((c) => c.setAttribute('aria-pressed', String(c === b)));
+    demo.next({ type: demoType });
+  });
 
   document.getElementById('off').addEventListener('change', (e) => setMotion(e.target.checked ? 'off' : 'auto'));
 

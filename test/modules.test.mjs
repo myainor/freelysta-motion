@@ -390,3 +390,221 @@ test('route: nothing breaks without a DOM', async () => {
   await transition(() => { ran++; });
   assert.equal(ran, 1);
 });
+
+// ============================== carousel =====================================
+function page() {
+  const el = fakeEl();
+  el.anims = [];
+  el.animate = (kf, opts) => {
+    let end;
+    const finished = new Promise((r) => { end = r; });
+    const a = { kf, opts, finished, end, cancelled: false, cancel() { a.cancelled = true; end(); } };
+    el.anims.push(a);
+    return a;
+  };
+  return el;
+}
+const frameOf = (n) => { const el = fakeEl(); el.children = Array.from({ length: n }, page); return el; };
+const endAll = (...pages) => pages.forEach((p) => p.anims.forEach((a) => a.end()));
+const isOn = (p) => p.hasAttribute('data-fm-active');
+
+test('carousel: marks the first page active and hides the rest from assistive tech', async () => {
+  installEnv();
+  const { carousel } = await import('../src/carousel.js');
+  const el = frameOf(3);
+  const c = carousel(el);
+  assert.equal(c.index, 0);
+  assert.equal(c.count, 3);
+  assert.equal(el.hasAttribute('data-fm-carousel-ready'), true);
+  assert.equal(el.getAttribute('data-fm-carousel'), 'slide', 'the frame attribute the CSS needs is added when missing');
+  assert.deepEqual(el.children.map(isOn), [true, false, false]);
+  assert.equal(el.children[0].getAttribute('aria-hidden'), null);
+  assert.equal(el.children[1].getAttribute('aria-hidden'), 'true');
+  assert.equal(el.children[1].hasAttribute('inert'), true);
+});
+
+test('carousel: going forward slides the new page in over the old one, then cleans up', async () => {
+  installEnv();
+  const { carousel } = await import('../src/carousel.js');
+  const el = frameOf(3);
+  const seen = [];
+  const c = carousel(el, { onChange: (i, info) => seen.push([i, info.direction]) });
+  const [a, b] = el.children;
+  const done = c.go(1);
+
+  assert.deepEqual(seen, [[1, 'forward']]);
+  assert.equal(c.index, 1, 'the index is updated straight away');
+  assert.equal(a.hasAttribute('data-fm-moving'), true);
+  assert.equal(b.hasAttribute('data-fm-moving'), true);
+  assert.equal(b.style.zIndex, '2', 'the arriving page is on top');
+  assert.equal(a.style.zIndex, '1');
+  assert.match(b.anims[0].kf[0].transform, /translate3d\(100%/, 'arrives from the right edge');
+  assert.match(a.anims[0].kf[1].transform, /translate3d\(-28%/, 'the old page drifts back');
+  assert.equal(b.anims[0].opts.fill, 'both');
+  assert.equal(b.anims[0].opts.duration, 350);
+
+  endAll(a, b);
+  assert.equal(await done, 1);
+  assert.equal(a.hasAttribute('data-fm-moving'), false);
+  assert.equal(b.style.zIndex, '');
+  assert.equal(a.anims[0].cancelled, true, 'the finished animation is removed so styles are the real ones');
+  assert.deepEqual(el.children.map(isOn), [false, true, false]);
+});
+
+test('carousel: going back reverses it, with the old page on top leaving to the right', async () => {
+  installEnv();
+  const { carousel } = await import('../src/carousel.js');
+  const el = frameOf(3);
+  const c = carousel(el, { index: 2 });
+  const [, b, last] = el.children;
+  const done = c.prev();
+  assert.equal(c.index, 1);
+  assert.equal(last.style.zIndex, '2', 'the page leaving is on top when going back');
+  assert.match(last.anims[0].kf[1].transform, /translate3d\(100%/);
+  assert.match(b.anims[0].kf[0].transform, /translate3d\(-28%/);
+  endAll(b, last);
+  await done;
+});
+
+test('carousel: next() and prev() wrap when looping and clamp when not', async () => {
+  installEnv();
+  const { carousel } = await import('../src/carousel.js');
+  const looping = frameOf(3);
+  const dirs = [];
+  const c2 = carousel(looping, { index: 2, onChange: (i, info) => dirs.push([i, info.direction]) });
+  c2.next(); // 2 -> 0, still "forward"
+  assert.deepEqual(dirs, [[0, 'forward']]);
+  endAll(...looping.children);
+  c2.prev(); // 0 -> 2, still "back"
+  assert.deepEqual(dirs[1], [2, 'back']);
+  endAll(...looping.children);
+
+  const flat = frameOf(3);
+  const f = carousel(flat, { loop: false });
+  assert.equal(await f.prev(), 0, 'no page before the first');
+  assert.equal(flat.children[0].anims.length, 0, 'nothing animates when nothing changes');
+  await f.go(99, { animate: false });
+  assert.equal(f.index, 2, 'out of range clamps to the last page');
+});
+
+test('carousel: a second change mid-flight snaps the first one to its end', async () => {
+  installEnv();
+  const { carousel } = await import('../src/carousel.js');
+  const el = frameOf(4);
+  const c = carousel(el);
+  const [a, b, d] = el.children;
+  c.go(1);
+  c.go(2);
+  assert.equal(a.anims[0].cancelled, true);
+  assert.equal(b.anims[0].cancelled, true, 'the first transition was cancelled, not left running');
+  assert.equal(a.hasAttribute('data-fm-moving'), false);
+  assert.equal(b.hasAttribute('data-fm-moving'), true, 'b is leaving now');
+  assert.equal(d.hasAttribute('data-fm-moving'), true);
+  assert.deepEqual(el.children.map(isOn), [false, false, true, false]);
+  endAll(b, d);
+});
+
+test('carousel: reduced motion changes the page with no animation at all', async () => {
+  installEnv({ reduced: true });
+  const { carousel } = await import('../src/carousel.js');
+  const el = frameOf(2);
+  const c = carousel(el);
+  assert.equal(await c.next(), 1);
+  assert.equal(el.children[0].anims.length + el.children[1].anims.length, 0);
+  assert.deepEqual(el.children.map(isOn), [false, true]);
+  assert.equal(el.children[1].hasAttribute('data-fm-moving'), false);
+});
+
+test('carousel: data-fm-motion="off", animate:false and a missing animate() all just switch', async () => {
+  const env = installEnv();
+  const { carousel } = await import('../src/carousel.js');
+  const el = frameOf(3);
+  const c = carousel(el);
+  env.html.setAttribute('data-fm-motion', 'off');
+  await c.next();
+  env.html.removeAttribute('data-fm-motion');
+  await c.next({ animate: false });
+  assert.equal(c.index, 2);
+  assert.equal(el.children.reduce((n, p) => n + p.anims.length, 0), 0);
+
+  const bare = fakeEl();
+  bare.children = [fakeEl(), fakeEl()];
+  const b = carousel(bare);
+  assert.equal(await b.next(), 1, 'pages without animate() still switch');
+});
+
+test('carousel: axis and fade shapes (fade out first, then in; axis moves by the lg distance)', async () => {
+  installEnv();
+  const { carouselFrames, CAROUSEL_TYPES } = await import('../src/carousel.js');
+  const { distance } = await import('../src/tokens.js');
+  assert.deepEqual([...CAROUSEL_TYPES], ['slide', 'axis', 'fade']);
+
+  const out = carouselFrames('axis', 'forward', 'out');
+  const inn = carouselFrames('axis', 'forward', 'in');
+  assert.equal(out.find((k) => k.offset === 0.3).opacity, 0, 'the old page is gone by 30%');
+  assert.equal(inn.find((k) => k.offset === 0.3).opacity, 0, 'the new page has not started appearing yet');
+  assert.match(out.at(-1).transform, new RegExp(`translate3d\\(-${distance.lg}px`));
+  assert.match(inn[0].transform, new RegExp(`translate3d\\(${distance.lg}px`));
+  assert.match(carouselFrames('axis', 'back', 'in')[0].transform, new RegExp(`translate3d\\(-${distance.lg}px`), 'back mirrors it');
+
+  const fade = carouselFrames('fade', 'forward', 'in');
+  assert.equal(fade[0].transform, 'scale(0.92)');
+  assert.equal(fade.at(-1).transform, 'scale(1)');
+});
+
+test('carousel: a per-call type, duration and easing override the options', async () => {
+  installEnv();
+  const { carousel } = await import('../src/carousel.js');
+  const el = frameOf(2);
+  const c = carousel(el, { type: 'slide', duration: 500 });
+  c.next({ type: 'fade', duration: 'fast', easing: 'bounce' });
+  const into = el.children[1].anims[0];
+  assert.equal(into.opts.duration, 220);
+  assert.match(into.opts.easing, /cubic-bezier\(0\.34/);
+  assert.equal(into.kf[0].transform, 'scale(0.92)', 'the fade-through keyframes were used');
+  endAll(...el.children);
+});
+
+test('carousel: refresh() after pages change, destroy() removes everything it added', async () => {
+  installEnv();
+  const { carousel } = await import('../src/carousel.js');
+  const el = frameOf(3);
+  const c = carousel(el, { index: 2 });
+  el.children.pop();
+  c.refresh();
+  assert.equal(c.index, 1, 'the index is pulled back into range');
+  assert.equal(isOn(el.children[1]), true);
+
+  c.destroy();
+  assert.equal(el.hasAttribute('data-fm-carousel-ready'), false);
+  assert.equal(el.hasAttribute('data-fm-carousel'), false, 'only removed because it was added by carousel()');
+  assert.ok(el.children.every((p) => !isOn(p) && !p.hasAttribute('inert') && !p.hasAttribute('aria-hidden')));
+});
+
+test('carousel: a frame that already has data-fm-carousel in its markup keeps it', async () => {
+  installEnv();
+  const { carousel } = await import('../src/carousel.js');
+  const el = frameOf(2);
+  el.setAttribute('data-fm-carousel', 'axis');
+  carousel(el).destroy();
+  assert.equal(el.getAttribute('data-fm-carousel'), 'axis');
+});
+
+test('carousel: with no DOM or no element it is a harmless stub', async () => {
+  const { carousel } = await import('../src/carousel.js');
+  const c = carousel(null);
+  assert.equal(c.count, 0);
+  assert.equal(await c.next(), 0);
+  c.refresh(); c.destroy();
+  installEnv();
+  assert.equal(carousel(undefined).count, 0);
+});
+
+test('carousel css: only visibility hides pages, and only the first page before the script is ready', async () => {
+  const fs = await import('node:fs');
+  const css = fs.readFileSync(new URL('../src/motion.css', import.meta.url), 'utf8');
+  const block = css.slice(css.indexOf('/* ---- carousel'), css.indexOf('/* ---- route transitions'));
+  assert.match(block, /:not\(\[data-fm-carousel-ready\]\) > :not\(:first-child\)/, 'no-JS shows the first page');
+  assert.match(block, /\[data-fm-carousel-ready\] > :not\(\[data-fm-active\]\):not\(\[data-fm-moving\]\)/);
+  assert.doesNotMatch(block, /opacity:\s*0/);
+});
